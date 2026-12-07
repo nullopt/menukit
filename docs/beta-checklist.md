@@ -19,6 +19,12 @@ look for. The two test plugins write what they see to the client's plugin databa
    MenuKit must be on first. If an entry does not appear, `prl <name>` that plugin.
 4. Stand somewhere with an NPC, a tree, a few players if possible. Drop a cheap item on the floor.
 
+**Every `A:` entry needs Shift held** (steps 2, 3, 5 and 7); without Shift only Beta B's entries show.
+
+**Save the reports as you go.** A report keeps the last 300 lines, and a reload adds a `--- reloaded ---` line but keeps the old lines. After steps 2, 5 and 6, run
+`python tools/read-report.py menukit_beta > beta-step<N>.txt` and `python tools/read-report.py menukit_beta_b > beta-b-step<N>.txt`
+(N = the step number), so nothing is lost.
+
 Reports: `python tools/read-report.py menukit_beta` (Beta A) and `python tools/read-report.py menukit_beta_b`
 (Beta B). They hold the last 300 lines and are saved after every line, so you can read them while the
 client runs.
@@ -37,11 +43,10 @@ client runs.
    example Examine). Look in the Beta A report for an `OnSelect` line each time, with the verb and a
    target of kind `npc`.
 4. **Errors are contained.** Right-click an NPC and click `B: throws`. Right-click again: `B: throws` must
-   be gone, and `B: npc` must still be there. The Beta B report should show a `problem ... id=throws
-   where=action ... disabled=true` line after the next menu opens.
+   be gone, and `B: npc` must still be there. The Beta B report shows a `problem ... id=throws
+   where=action ... disabled=true` line on that same right-click (the one where `B: throws` is missing).
 5. **One event per choice.** Hold Shift, right-click an NPC and choose `A: npc`. Then right-click again and
-   choose Cancel. In the Beta A report there must be exactly one `OnSelect` for the first choice (verb
-   `A: npc`) and exactly one for the second (`Cancel`). Not two for the first.
+   choose Cancel. In the Beta A report there must be exactly one `OnSelect` for the first choice (a verb that starts with `A: npc`) and exactly one for the second (`Cancel`). Not two for the first.
 6. **Example plugin.** Hold Shift, right-click an NPC and choose `Mark <name>`. Right-click it again: the
    entry now reads `Unmark <name>`. Choose it; it reads `Mark` again. The client log shows
    `You chose ...` lines.

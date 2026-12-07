@@ -6,6 +6,14 @@ local REPORT_KEY = "menukit_beta_b"
 local MAX_LINES = 300
 
 local lines = {}
+-- Keep earlier evidence across a plugin reload: start from what was saved, then mark the reload.
+do
+    local saved = PersistentDB:Get(REPORT_KEY)
+    if type(saved) == "string" and saved ~= "" then
+        for line in (saved .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+        lines[#lines + 1] = "--- reloaded ---"
+    end
+end
 local function report(text)
     lines[#lines + 1] = text
     while #lines > MAX_LINES do table.remove(lines, 1) end

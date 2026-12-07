@@ -6,10 +6,19 @@ local REPORT_KEY = "menukit_beta"
 local MAX_LINES = 300
 
 -- PrettyUI is an optional dependency: its global exists only when it is installed and on.
+-- Read as a plain global (as the client docs do), not with rawget: the client may inject it another way.
 ---@type any
-local prettyui = rawget(_G, "prettyui")
+local prettyui = _G["prettyui"]
 
 local lines = {}
+-- Keep earlier evidence across a plugin reload: start from what was saved, then mark the reload.
+do
+    local saved = PersistentDB:Get(REPORT_KEY)
+    if type(saved) == "string" and saved ~= "" then
+        for line in (saved .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+        lines[#lines + 1] = "--- reloaded ---"
+    end
+end
 local function report(text)
     lines[#lines + 1] = text
     while #lines > MAX_LINES do table.remove(lines, 1) end
@@ -44,9 +53,11 @@ for _, kind in ipairs(kinds) do
     })
 end
 
+-- One line per open (the count and the kinds), so the 300-line limit lasts a whole test run.
 menu:OnOpen(function(targets)
-    report("A: OnOpen count=" .. #targets)
-    for i, t in ipairs(targets) do report("A:   open[" .. i .. "] " .. dump(t)) end
+    local kindList = {}
+    for i, t in ipairs(targets) do kindList[i] = tostring(t.kind) end
+    report("A: OnOpen " .. #targets .. " " .. table.concat(kindList, ","))
 end)
 
 menu:OnClose(function() report("A: OnClose") end)
@@ -75,9 +86,8 @@ if hasPrettyUI() then
         pickedNPC = nil
         if Keyboard.IsShiftDown() then pickedNPC = build:Target("npc") end
         -- Direct form (Shift only): calls PrettyUI inside OnBuild. Expected to fail if MenuKit was enabled before PrettyUI.
-        local npc = pickedNPC
-        if npc then
-            prettyui.MiniMenu.AddSubmenu(build.miniMenu, "A: direct submenu " .. tostring(npc.name), submenuItems(npc, "direct"))
+        if pickedNPC then
+            prettyui.MiniMenu.AddSubmenu(build.miniMenu, "A: direct submenu " .. tostring(pickedNPC.name), submenuItems(pickedNPC, "direct"))
         end
     end)
     Event.MiniMenuReady.Subscribe("menukit-beta-a", function(e)
