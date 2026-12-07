@@ -1,4 +1,6 @@
 local FakeMenuKit = require("fake_menukit")
+---@diagnostic disable-next-line: deprecated -- plain `unpack` is the Lua 5.1 fallback; table.unpack is used when present
+local unpack = table.unpack or unpack
 local noop = function() end
 local mk, Fake
 local T = {}
@@ -58,6 +60,31 @@ function tests.test_shutdown_unsubscribes()
     assert(Fake.subscribed("MiniMenuOpened", "menukit"))
     PluginShutdown()
     assert(not Fake.subscribed("MiniMenuOpened", "menukit"))
+end
+
+-- Two same-named NPCs give two lines with the same text. Choosing either must report the
+-- target that line's action received, not the first record with that text.
+function tests.test_select_same_text_reports_the_clicked_entry()
+    local acted, selected = {}, {}
+    local h = mk.For("p")
+    h:Add({ id = "m", on = "npc", label = "Mark", action = function(t) acted[#acted + 1] = t.uid end })
+    h:OnSelect(function(t) selected[#selected + 1] = t.uid end)
+    local m = Fake.rightClick(Fake.menu({ Fake.cancel(), Fake.npc{ name = "Goblin", uid = 2 }, Fake.npc{ name = "Goblin", uid = 1 } }))
+    -- Fake.click takes the topmost match; choose each line by hand, lowest first, the way the client does
+    -- (action first, then the Selected event, then the extra Cancel).
+    local lines = {}
+    for i, e in ipairs(m.entries) do
+        if e.overrideText == "Mark <col=ffff00>Goblin</col>" then lines[#lines + 1] = i end
+    end
+    assert(#lines == 2)
+    for _, i in ipairs(lines) do
+        local e = m.entries[i]
+        e.fn(unpack(e.args))
+        Fake.fire("MiniMenuEntrySelected", { entry = e })
+        Fake.fire("MiniMenuEntrySelected", { entry = m.entries[1] }) -- the client's extra Cancel
+    end
+    assert(#acted == 2 and acted[1] ~= acted[2])
+    assert(#selected == 2 and selected[1] == acted[1] and selected[2] == acted[2])
 end
 
 for name, fn in pairs(tests) do

@@ -20,10 +20,14 @@ local Build = {}
 local MAX_SUBJECTS = 3 -- a rule adds at most this many entries per menu (crowds stay readable)
 
 local last = {} -- final text -> list of records added by the most recent build that added entries
+local lastRun = nil -- the record of the entry chosen most recently, until the events code takes it
 
 -- What a clicked entry does. The entry was added by a rule (or by OnBuild); it runs that
 -- plugin's own function, and only if the plugin still has it registered.
 local function runAction(record)
+    -- The client reports the choice (MiniMenuEntrySelected) right after this runs; remembering the
+    -- exact record lets that report name the right target when several lines share the same text.
+    lastRun = record
     local h, rule = record.handle, record.rule
     if not h or not h.active then return end
     if record.fromOnBuild then
@@ -105,7 +109,7 @@ local function runRule(h, rule, scan, session)
         end
         if base then
             local final = rule.subject and Text.WithSubject(base, t) or base
-            local record = { handle = h, rule = rule, target = t, verb = Text.Plain(base) }
+            local record = { handle = h, rule = rule, target = t, verb = Text.Plain(base), text = final }
             if session:Add(final, runAction, record) then remember(final, record) end
         end
     end
@@ -126,7 +130,7 @@ local function runOnBuild(h, onBuild, scan, miniMenu, session)
         if type(label) ~= "string" or label == "" then error("menukit: Add: label must be a non-empty string", 2) end
         if type(action) ~= "function" then error("menukit: Add: action must be a function", 2) end
         local record = { handle = h, rule = { id = "OnBuild", action = action }, fromOnBuild = true,
-                         target = target, verb = Text.Plain(label) }
+                         target = target, verb = Text.Plain(label), text = label }
         if session:Add(label, runAction, record) then remember(label, record) end
     end
     local ok, err = pcall(onBuild, build)
@@ -162,6 +166,14 @@ end
 -- Entries added by the most recent build that added any: final text -> list of records.
 function Build.Last()
     return last
+end
+
+-- The record of the entry whose action ran most recently, or nil. Taking it clears it, so it is
+-- used for one selection at most and never leaks into a later one.
+function Build.TakeLastRun()
+    local r = lastRun
+    lastRun = nil
+    return r
 end
 
 return Build

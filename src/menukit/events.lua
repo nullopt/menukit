@@ -64,6 +64,9 @@ local function onSelected(e)
             target = Targets.FromEntry(entry)
         end
     end)
+    -- Taken on every selection, so a remembered record is only ever used for the choice that ran it.
+    local okRun, run = pcall(Build.TakeLastRun)
+    if not okRun then run = nil end
     local verb
     if not ok then
         isPlugin, isCancel = false, false
@@ -73,8 +76,13 @@ local function onSelected(e)
         -- After a plugin entry is chosen the client also reports a Cancel we did not
         -- cause; that one is dropped so each choice is reported once.
         dropNextCancel = true
-        local okR, records = pcall(function() return Build.Last()[label] end)
-        local rec = okR and records and records[1] or nil
+        local rec
+        if run and run.text == label then
+            rec = run -- the entry whose action just ran: exactly the line the player chose
+        else
+            local okR, records = pcall(function() return Build.Last()[label] end)
+            rec = okR and records and records[1] or nil
+        end
         if rec and rec.target then
             target, verb = Targets.Copy(rec.target), rec.verb
         else

@@ -213,7 +213,7 @@ other plugins.
 menu:OnBuild(function(build)                -- runs every menu build; for cases the table form cannot express
     local tile = build:Target("tile")
     if tile then build:Add("Customise tile", customise, tile) end
-    -- build.miniMenu is the raw client object, e.g. for prettyui.MiniMenu.AddSubmenu(build.miniMenu, ...)
+    -- build.miniMenu is the raw client object (for a PrettyUI submenu, see the recipe below)
 end)
 ```
 
@@ -355,8 +355,10 @@ If your plugin already has a `PluginShutdown`, add `menu:Clear()` to it. This is
 
 ### A PrettyUI submenu through `OnBuild`
 
-[PrettyUI](https://github.com/PrettyRS/prettyui) draws submenus. Add one from `OnBuild` with the
-client's menu object. Your plugin must also depend on PrettyUI.
+[PrettyUI](https://github.com/PrettyRS/prettyui) draws submenus. Your plugin must also depend on
+PrettyUI. This recipe has not been checked in game yet for 1.0.0.
+
+The obvious way is to call PrettyUI from inside `OnBuild`:
 
 ```lua
 menu:OnBuild(function(build)
@@ -369,8 +371,38 @@ menu:OnBuild(function(build)
 end)
 ```
 
-PrettyUI places the submenu's line itself (its `position` option), not MenuKit. This combination has
-not been checked in game yet for 1.0.0.
+**This fails silently if MenuKit was turned on before PrettyUI.** PrettyUI clears its submenus at the
+start of each menu build, in its own menu handler. The client runs each plugin's handler in the order
+the plugins were turned on. If MenuKit's handler runs first, PrettyUI then clears the submenu you just
+added: the line appears, but the submenu never opens. Nothing in your plugin can change that order.
+
+The safe way: let `OnBuild` only pick the target, and add the submenu from your own menu handler.
+Your plugin is turned on after both libraries it depends on, so its handler runs after theirs.
+
+```lua
+local tagNPC -- set by OnBuild, used by our own handler in the same menu build
+
+menu:OnBuild(function(build)
+    tagNPC = build:Target("npc")
+end)
+
+Event.MiniMenuReady.Subscribe("my-plugin", function(e)
+    local npc = tagNPC
+    tagNPC = nil
+    if not npc then return end
+    prettyui.MiniMenu.AddSubmenu(e.miniMenu, "Tag " .. npc.name, {
+        { label = "Red", action = function() log("Red: " .. npc.name) end },
+        { label = "Blue", action = function() log("Blue: " .. npc.name) end },
+    })
+end)
+
+function PluginShutdown()
+    Event.MiniMenuReady.Unsubscribe("my-plugin")
+    menu:Clear()
+end
+```
+
+Either way, PrettyUI places the submenu's line itself (its `position` option), not MenuKit.
 
 ## Testing your plugin
 
