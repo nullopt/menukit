@@ -1,0 +1,9 @@
+{
+    "name": "MenuKit",
+    "version": "1.0.0",
+    "contactEmailAddress": "nullgpt@protonmail.com",
+    "requiredDependencies": {},
+    "optionalDependencies": {},
+    "hasRibbonIcon": false,
+    "hasSettingsIcon": false
+}
