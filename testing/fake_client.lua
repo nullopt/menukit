@@ -66,6 +66,14 @@ function Fake.install()
     log = function(msg) Fake.logs[#Fake.logs + 1] = msg end
 end
 
+-- True when the plugin with this id is subscribed to the named event.
+function Fake.subscribed(eventName, id)
+    for _, s in ipairs(Event[eventName].subs) do
+        if s.id == id then return true end
+    end
+    return false
+end
+
 function Fake.keys(t)
     keyState = { shift = t.shift, ctrl = t.ctrl, alt = t.alt, blocked = t.blocked }
 end

@@ -3,6 +3,7 @@
 local Registry = require("menukit/registry")
 local Text = require("menukit/text")
 local Build = require("menukit/build")
+local Events = require("menukit/events")
 
 local reported = false
 
@@ -15,8 +16,12 @@ Event.MiniMenuReady.Subscribe("menukit", function(e)
     end
 end)
 
+-- The observer events are subscribed only while some plugin has a handler for them.
+Registry.OnChange(Events.Refresh)
+
 function PluginShutdown()
     Event.MiniMenuReady.Unsubscribe("menukit")
+    Events.Shutdown()
 end
 
 -- The live NPC a target points at, or nil (not an npc, or it is gone).
