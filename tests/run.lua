@@ -2,7 +2,7 @@
 -- src/ is the plugin root; testing/ holds the fake client shared with dependents' tests.
 package.path = "tests/?.lua;testing/?.lua;./?.lua;" .. package.path
 
-local FILES = { "test_fake", "test_text", "test_keys", "test_targets" }
+local FILES = { "test_fake", "test_text", "test_keys", "test_targets", "test_place" }
 local passed, failed = 0, 0
 
 for _, file in ipairs(FILES) do
