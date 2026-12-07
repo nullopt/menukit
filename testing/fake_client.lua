@@ -1,6 +1,7 @@
 -- A fake RS3 client for tests: events, right-click menus, keyboard, NPC list and logging.
 -- Entries are plain tables shaped like the API's MiniMenuEntry.
 ---@diagnostic disable-next-line: deprecated
+---@diagnostic disable-next-line: deprecated -- plain `unpack` is the Lua 5.1 fallback; table.unpack is used when present
 local unpack = table.unpack or unpack
 
 local Fake = { logs = {}, npcs = {} }

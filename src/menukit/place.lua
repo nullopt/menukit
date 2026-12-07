@@ -14,6 +14,7 @@
 --
 -- Entries are listed bottom line first: entries[1] is the lowest line, entries[entryCount]
 -- the top line. "Directly above Cancel" therefore means index (Cancel's index + 1).
+---@diagnostic disable-next-line: deprecated -- plain `unpack` is the Lua 5.1 fallback; table.unpack is used when present
 local unpack = table.unpack or unpack
 
 local Place = {}
