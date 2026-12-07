@@ -77,4 +77,49 @@ function T.test_unreadable_entries_do_not_break_placement()
     assert(Place.Begin(m):Add("X", noop))
     assert(m.entries[2].overrideText == "X" and m.entries[1].actionType == MiniMenuActionType.CANCEL)
 end
+
+-- Fix round 1: never move another plugin's entry that has the same text as ours.
+local function owners(m)
+    local out = {}
+    for i = #m.entries, 1, -1 do out[#out + 1] = m.entries[i].owner or "-" end
+    return table.concat(out, ",")
+end
+function T.test_foreign_same_label_on_top_not_moved()
+    local Fake, Place = setup()
+    local b = base(Fake)
+    local f = Fake.pluginEntry("Mark Goblin")
+    f.owner = "FOREIGN"
+    b[#b + 1] = f
+    local m = Fake.menu(b, { addAt = "aboveCancel" })
+    assert(Place.Begin(m):Add("Mark Goblin", noop))
+    assert(owners(m) == "FOREIGN,-,-,-,-,-", owners(m))
+    assert(m.entries[#m.entries].owner == "FOREIGN")
+    assert(m.entries[2].overrideText == "Mark Goblin" and m.entries[1].actionType == MiniMenuActionType.CANCEL)
+end
+function T.test_ignored_add_changes_nothing()
+    local Fake, Place = setup()
+    local m = Fake.menu(base(Fake), { addAt = "bottom" })
+    local s = Place.Begin(m)
+    assert(s:Add("Mark Goblin", noop))
+    local realAdd = m.Add
+    m.Add = function() end -- the client ignores the call
+    local snapshot = table.concat(Fake.labels(m), "|")
+    assert(s:Add("Mark Goblin", noop) == false)
+    assert(table.concat(Fake.labels(m), "|") == snapshot)
+    m.Add = realAdd
+    assert(s:Add("Next", noop))
+    local l = Fake.labels(m)
+    assert(l[#l] == "Cancel" and l[#l - 1] == "Next" and l[#l - 2] == "Mark Goblin", table.concat(l, "|"))
+end
+function T.test_no_cancel_foreign_same_label_on_top_not_moved()
+    local Fake, Place = setup()
+    local b = { Fake.walk{ x = 1, z = 1 }, Fake.npc{ name = "D", uid = 1 } }
+    local f = Fake.pluginEntry("Mark Goblin")
+    f.owner = "FOREIGN"
+    b[#b + 1] = f
+    local m = Fake.menu(b, { addAt = "bottom" })
+    assert(Place.Begin(m):Add("Mark Goblin", noop))
+    assert(m.entries[#m.entries].owner == "FOREIGN" and m.entries[1].overrideText == "Mark Goblin")
+    assert(#m.entries == 4)
+end
 return T

@@ -88,8 +88,14 @@ function Session:Add(label, fn, ...)
     local menu, k = self.menu, self.placed
     local n0, c0 = entryCount(menu), cancelIndex(menu)
     local before = countLabel(menu, label)
+    -- Is the top line, before our Add, already someone else's entry with our text? If so,
+    -- an entry with that text at the top afterwards could be theirs, and we must not
+    -- mistake it for ours (we would end up moving another plugin's entry).
+    local topWasSame = n0 > (c0 or 0) + k and isPluginEntry(menu, n0, label)
     menu:Add(label, fn, ...)
     local n, c1 = entryCount(menu), cancelIndex(menu)
+    -- Exactly one line must have appeared. If not, the client ignored the Add: touch nothing.
+    if n ~= n0 + 1 then return false end
 
     if c0 and c0 < n0 then
         -- Normal case. Our earlier entries are the k lines directly above Cancel; the new
@@ -97,6 +103,12 @@ function Session:Add(label, fn, ...)
         local new
         if c1 == c0 + 1 then
             new = nil -- inserted below Cancel: found by the search below
+        elseif c1 == c0 and topWasSame then
+            -- A same-text entry of someone else was on top. If two same-text entries now
+            -- sit on the top lines we cannot tell ours from theirs: move nothing.
+            if isPluginEntry(menu, n - 1, label) and n - 1 > c1 + k + 1 then return false end
+            if not isPluginEntry(menu, c1 + 1, label) then return false end
+            new = c1 + 1 -- directly above Cancel (already in place)
         elseif c1 == c0 and n > c1 + k and isPluginEntry(menu, n, label) then
             new = n -- inserted at the very top
         elseif c1 == c0 and isPluginEntry(menu, c1 + 1, label) then
@@ -124,9 +136,12 @@ function Session:Add(label, fn, ...)
         end
     else
         -- No Cancel at all: just make sure we are not the top line. Best-effort for
-        -- identical labels, as above.
+        -- identical labels, as above, but never at the cost of moving someone else's entry.
         if countLabel(menu, label) <= before then return false end
-        if n > 1 and isPluginEntry(menu, n, label) then menu:Swap(n - 1, n) end
+        if n > 1 and isPluginEntry(menu, n, label) then
+            if topWasSame and isPluginEntry(menu, n - 1, label) then return false end
+            if not topWasSame then menu:Swap(n - 1, n) end
+        end
     end
 
     self.placed = k + 1
