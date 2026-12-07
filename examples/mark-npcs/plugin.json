@@ -1,0 +1,9 @@
+{
+    "name": "MenuKit example: mark NPCs",
+    "version": "1.0.0",
+    "contactEmailAddress": "nullgpt@protonmail.com",
+    "requiredDependencies": { "menukit": "menukit" },
+    "optionalDependencies": {},
+    "hasRibbonIcon": false,
+    "hasSettingsIcon": false
+}
