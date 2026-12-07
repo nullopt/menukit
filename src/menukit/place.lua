@@ -14,6 +14,8 @@
 --
 -- Entries are listed bottom line first: entries[1] is the lowest line, entries[entryCount]
 -- the top line. "Directly above Cancel" therefore means index (Cancel's index + 1).
+local unpack = table.unpack or unpack
+
 local Place = {}
 
 local Session = {}
@@ -92,7 +94,10 @@ function Session:Add(label, fn, ...)
     -- an entry with that text at the top afterwards could be theirs, and we must not
     -- mistake it for ours (we would end up moving another plugin's entry).
     local topWasSame = n0 > (c0 or 0) + k and isPluginEntry(menu, n0, label)
-    menu:Add(label, fn, ...)
+    -- The client may refuse some labels by throwing; that must not break the whole build.
+    local args = { ... }
+    local okAdd = pcall(function() menu:Add(label, fn, unpack(args)) end)
+    if not okAdd then return false end
     local n, c1 = entryCount(menu), cancelIndex(menu)
     -- Exactly one line must have appeared. If not, the client ignored the Add: touch nothing.
     if n ~= n0 + 1 then return false end

@@ -94,6 +94,27 @@ function tests.test_on_build_and_find_npc()
     assert(mk.FindNPC({ kind = "npc", uid = 99 }) == nil and mk.FindNPC({ kind = "tile" }) == nil)
 end
 
+function tests.test_unprintable_error_does_not_stop_later_plugins()
+    local bad = setmetatable({}, { __tostring = function() error("nope") end })
+    mk.For("a"):Add({ id = "w", on = "npc", label = "W", when = function() error(bad) end, action = noop })
+    mk.For("b"):Add({ id = "y", on = "npc", label = "Y", action = noop })
+    for _ = 1, 3 do
+        assert(table.concat(Fake.labels(Fake.rightClick(dummyMenu())), "|"):find("Y Training dummy", 1, true))
+    end
+    local p = mk.Problems()
+    assert(#p == 1 and p[1].owner == "a" and p[1].disabled and p[1].count == 3)
+    assert(table.concat(Fake.labels(Fake.rightClick(dummyMenu())), "|"):find("Y Training dummy", 1, true))
+end
+function tests.test_on_build_set_mid_build_applies_next_time()
+    local h = mk.For("a")
+    local ran = 0
+    h:Add({ id = "x", on = "npc", label = "X", when = function() h:OnBuild(function() ran = ran + 1 end); return true end, action = noop })
+    Fake.rightClick(dummyMenu())
+    assert(ran == 0)
+    Fake.rightClick(dummyMenu())
+    assert(ran == 1)
+end
+
 for name, fn in pairs(tests) do
     T[name] = function()
         mk, Fake = FakeMenuKit.load(".")

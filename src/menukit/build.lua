@@ -111,7 +111,7 @@ local function runRule(h, rule, scan, session)
     end
 end
 
-local function runOnBuild(h, scan, miniMenu, session)
+local function runOnBuild(h, onBuild, scan, miniMenu, session)
     local build = { miniMenu = miniMenu }
     function build:Target(kind)
         local t
@@ -129,7 +129,7 @@ local function runOnBuild(h, scan, miniMenu, session)
                          target = target, verb = Text.Plain(label) }
         if session:Add(label, runAction, record) then remember(label, record) end
     end
-    local ok, err = pcall(h.onBuild, build)
+    local ok, err = pcall(onBuild, build)
     if not ok then Registry.Fail(h, "OnBuild", "OnBuild", err) end
 end
 
@@ -142,7 +142,7 @@ function Build.Run(miniMenu)
         for _, rule in ipairs(h.rules) do -- candidates are copied here so a plugin editing its rules mid-build cannot disturb the loop
             if not rule.disabled and Keys.Matches(rule.keys, held) then cands[#cands + 1] = rule end
         end
-        plan[#plan + 1] = { handle = h, rules = cands }
+        plan[#plan + 1] = { handle = h, rules = cands, onBuild = h.onBuild }
         if #cands > 0 or h.onBuild then any = true end
     end
     if not any then return end
@@ -155,7 +155,7 @@ function Build.Run(miniMenu)
         for _, rule in ipairs(p.rules) do
             if not rule.disabled then runRule(h, rule, scan, session) end
         end
-        if h.onBuild then runOnBuild(h, scan, miniMenu, session) end
+        if p.onBuild then runOnBuild(h, p.onBuild, scan, miniMenu, session) end
     end
 end
 

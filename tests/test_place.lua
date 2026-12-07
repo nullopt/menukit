@@ -122,4 +122,12 @@ function T.test_no_cancel_foreign_same_label_on_top_not_moved()
     assert(m.entries[#m.entries].owner == "FOREIGN" and m.entries[1].overrideText == "Mark Goblin")
     assert(#m.entries == 4)
 end
+function T.test_add_that_throws_returns_false()
+    local Fake, Place = setup()
+    local m = Fake.menu(base(Fake))
+    m.Add = function() error("label too long") end
+    local before = table.concat(Fake.labels(m), "|")
+    assert(Place.Begin(m):Add("X", noop) == false)
+    assert(table.concat(Fake.labels(m), "|") == before)
+end
 return T

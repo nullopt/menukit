@@ -141,13 +141,16 @@ end
 
 -- Count one error for (id, where). Returns true when this error switched it off.
 function Registry.Fail(handle, id, where, err)
+    -- The error may be any value; turning it into text must never throw.
+    local okS, s = pcall(tostring, err)
+    local msg = (okS and type(s) == "string") and s or "(unprintable error)"
     if not handle or not handle.active then return false end
     local record
     local isHandler = HANDLERS[id] ~= nil
     if isHandler then
         record = handle.handlerErrors[id]
         if not record then
-            record = { where = where, count = 0, message = tostring(err), disabled = false }
+            record = { where = where, count = 0, message = msg, disabled = false }
             handle.handlerErrors[id] = record
         end
     else
@@ -158,14 +161,14 @@ function Registry.Fail(handle, id, where, err)
         if not rule then return false end
         record = rule.errors[where]
         if not record then
-            record = { count = 0, message = tostring(err), disabled = false }
+            record = { count = 0, message = msg, disabled = false }
             rule.errors[where] = record
         end
         record.rule = rule
     end
     record.count = record.count + 1
     if record.count == 1 then
-        Registry.Report("menukit: " .. handle.name .. "/" .. id .. " " .. where .. " failed: " .. tostring(err))
+        Registry.Report("menukit: " .. handle.name .. "/" .. id .. " " .. where .. " failed: " .. msg)
     end
     local limit = (where == "action") and 1 or 3
     if record.count >= limit and not record.disabled then
